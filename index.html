@@ -11,7 +11,7 @@
 <meta name="author" content="cyp">
 <meta name="theme-color" content="#070b16">
 <meta name="copyright" content="© 2026 cyp. Tous droits réservés.">
-<title>POS Converter v6.1 – Field Tech by cyp</title>
+<title>POS Converter v6.2 – Field Tech by cyp</title>
 <style>
 /* ===== POS Converter — refonte graphique v6 (CSS uniquement, la logique JS est inchangée) ===== */
 :root{
@@ -152,6 +152,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 #toast{bottom:4.5rem!important}
 .stepnav{scrollbar-width:none}.stepnav::-webkit-scrollbar{display:none}
 @media print{.stepnav,.exportbar,#toast{display:none!important}}
+dialog{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:var(--r);padding:1.2rem 1.3rem;max-width:min(520px,92vw);box-shadow:0 20px 60px #000c}
+dialog::backdrop{background:#030712b3;backdrop-filter:blur(3px)}
+#dlgMsg{margin:0;white-space:pre-line;line-height:1.55}
+.help{padding-left:1.2rem;line-height:1.55}.help li{margin-bottom:.45rem}
 </style>
 </head>
 <body>
@@ -159,8 +163,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 <div class="wrap" id="main">
 
 <header>
-  <h1><span style="width:34px;height:34px;border-radius:10px;background:var(--grad);display:inline-grid;place-items:center;color:#032;font-weight:900">P</span> POS Converter <span class="badge">FIELD TECH v6.1</span> <span class="sub">by cyp</span></h1>
-  <div class="sub">100 % local • Nova / CSV / JSON Popina → édition → export</div>
+  <h1><span style="width:34px;height:34px;border-radius:10px;background:var(--grad);display:inline-grid;place-items:center;color:#032;font-weight:900">P</span> POS Converter <span class="badge">FIELD TECH v6.2</span> <span class="sub">by cyp</span></h1>
+  <div class="row" style="gap:.7rem"><span class="sub">100 % local • Nova / CSV / JSON Popina → édition → export</span><button type="button" class="b-sec" id="btnHelp" aria-haspopup="dialog">? Aide</button></div>
 </header>
 
 <nav class="modes" aria-label="Mode de travail">
@@ -204,7 +208,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   <h3><span class="step">2</span> Importer un fichier</h3>
   <div class="drop" id="drop">
     <div data-only="convert">Glissez ici votre fichier ou cliquez pour parcourir</div>
-    <small data-only="convert">Détection automatique : <b>prog_nova.csv</b> (Nova) · <b>CSV Popina</b> · <b>JSON Popina</b> · <b>photo / PDF d'un flyer</b> · <b>cahier des charges JDC (PDF)</b></small>
+    <small data-only="convert">Détection automatique : <b>prog_nova.csv</b> (Nova) · <b>CSV Popina</b> · <b>JSON Popina</b> · <b>PDF texte d'un flyer</b> · <b>cahier des charges JDC (PDF)</b></small>
     <div data-only="edit">Glissez ici le <b>JSON exporté depuis le Back-Office Popina</b> (ancien ou nouveau Back-Office) ou cliquez pour parcourir</div>
     <small data-only="edit">Seuls les articles, familles, groupes, listes et pôles sont modifiés : personnel, salles, paiements, menus, imprimantes… restent intacts.<br>
       Ensuite, utilisez les boutons <b>CSV</b> ci-dessous pour appliquer un CSV Popina (par ex. exporté ici puis retravaillé sous Excel).</small>
@@ -212,7 +216,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   </div>
   <div class="toolbar" style="margin-top:.7rem">
     <button class="b-sec" id="btnSample" data-only="convert">Charger un exemple CSV</button>
-    <button class="b-sec" id="btnFlyer" data-only="convert">📷 Flyer (photo / PDF)</button>
+    <button class="b-sec" id="btnFlyer" data-only="convert">📄 Flyer (PDF texte)</button>
     <button class="b-sec" id="btnCdc" data-only="convert" title="Remplit les informations de l'établissement à partir du cahier des charges JDC (PDF formulaire)">📋 Cahier des charges (PDF)</button>
     <input type="file" id="cdcFile" accept=".pdf,application/pdf" style="display:none">
     <button class="b-danger" id="btnClear" disabled>Tout vider</button>
@@ -225,16 +229,16 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   <div class="flyer" id="flyer" style="display:none" data-only="convert">
     <div class="toolbar">
       <b class="sub">📷 Flyer :</b>
-      <button class="b-sec" id="btnFlyerFile">Choisir des photos ou un PDF</button>
+      <button class="b-sec" id="btnFlyerFile">Choisir un PDF</button>
       <span class="sub" id="flyerStatus"></span>
       <button class="b-sec" id="btnFlyerClose" style="margin-left:auto">Fermer</button>
     </div>
-    <textarea id="flyerText" rows="12" aria-label="Texte du flyer" placeholder="Le texte lu sur le flyer apparaît ici (plusieurs photos s'ajoutent à la suite).&#10;Corrigez-le si besoin, supprimez les lignes inutiles… ou collez directement le texte d'une carte."></textarea>
+    <textarea id="flyerText" rows="12" aria-label="Texte du flyer" placeholder="Le texte lu sur le flyer apparaît ici (plusieurs PDF s'ajoutent à la suite).&#10;Corrigez-le si besoin, supprimez les lignes inutiles… ou collez directement le texte d'une carte."></textarea>
     <div class="toolbar" style="margin-top:.5rem;margin-bottom:0">
       <button class="b-primary" id="btnFlyerParse">Créer la carte à partir de ce texte</button>
       <span class="sub">Une ligne avec un prix = un article · une ligne en MAJUSCULES ou marquée « ## » (gros caractères) = une famille · le reste est ignoré.</span>
     </div>
-    <input type="file" id="flyerFile" accept="image/*,.pdf,application/pdf" multiple style="display:none">
+    <input type="file" id="flyerFile" accept=".pdf,application/pdf" multiple style="display:none">
   </div>
   <div class="log" id="log" style="display:none"></div>
   <div class="resume" id="resume" style="display:none">
@@ -341,7 +345,16 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 </div>
 
 </div>
-<footer class="foot">© 2026 cyp — POS Converter. Tous droits réservés. Reproduction, copie ou redistribution interdites sans autorisation écrite de l'auteur.</footer>
+<footer class="foot"><a href="https://github.com/CypJDC83/popina-converter/issues/new" target="_blank" rel="noopener" style="color:var(--accent)">Signaler un problème</a> · © 2026 cyp — POS Converter. Tous droits réservés. Reproduction, copie ou redistribution interdites sans autorisation écrite de l'auteur.</footer>
+<dialog id="dlgConfirm" aria-labelledby="dlgMsg"><p id="dlgMsg"></p><div class="row" style="justify-content:flex-end;margin-top:1rem"><button type="button" class="b-sec" id="dlgNo">Annuler</button><button type="button" id="dlgOk" class="b-primary">Confirmer</button></div></dialog>
+<dialog id="dlgHelp" aria-labelledby="helpTitle"><h2 id="helpTitle" style="margin:0 0 .6rem;font-size:1.1rem">Comment ça marche</h2>
+<ol class="help"><li><b>Choisissez le mode</b> : « Créer une carte » pour partir d'un fichier Nova, d'un CSV ou d'un flyer ; « Modifier un JSON existant » pour retoucher un export Popina sans rien casser.</li>
+<li><b>Renseignez l'établissement</b> (création) : nom, SIRET, TVA… Le bouton « Générer » calcule la TVA à partir du SIREN.</li>
+<li><b>Importez le fichier</b> par glisser-déposer. Le format est détecté automatiquement.</li>
+<li><b>Contrôlez</b> : cliquez une pastille orange ou rouge pour ne voir que les lignes à corriger. Toutes les cellules sont modifiables ; les actions en masse s'appliquent aux lignes affichées.</li>
+<li><b>Exportez</b> : JSON Back-Office Popina, CSV Popina ou CSV SmartTDE. La barre du bas résume les erreurs restantes.</li></ol>
+<p class="sub">Tout est traité dans votre navigateur : aucun fichier n'est envoyé. Ctrl+Z annule la dernière action.</p>
+<div class="row" style="justify-content:flex-end;margin-top:.8rem"><button type="button" class="b-primary" id="helpClose">Fermer</button></div></dialog>
 <div class="exportbar" id="exportBar" role="region" aria-label="État avant export">
   <span class="st" id="barStatus" aria-live="polite"></span>
   <span class="row"><button class="b-sec" id="barIssues" type="button">Voir les problèmes</button><button class="b-primary" id="barExport" type="button">Aller à l'export ↓</button></span>
@@ -351,6 +364,19 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 <script>
 /* ============ Utils ============ */
 const $ = id => document.getElementById(id);
+/* ============ Fenêtres de dialogue (remplacent confirm) ============ */
+function askConfirm(msg, okLabel='Confirmer', danger=false){
+  return new Promise(res=>{
+    const d = $('dlgConfirm'); $('dlgMsg').textContent = msg;
+    const ok = $('dlgOk'); ok.textContent = okLabel; ok.className = danger ? 'b-danger' : 'b-primary';
+    let val = false;
+    const done = v => { val = v; if(d.open) d.close(); };
+    ok.onclick = () => done(true); $('dlgNo').onclick = () => done(false);
+    d.onclose = () => res(val);
+    if(typeof d.showModal==='function') d.showModal(); else { res(window.confirm(msg)); }
+    $('dlgNo').focus();
+  });
+}
 const uuid = () => (crypto && crypto.randomUUID) ? crypto.randomUUID() :
   'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); });
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -728,7 +754,7 @@ function handleText(text, name){
       if(!t.startsWith('{')){
         if(!state.edit) throw new Error("importez d'abord le JSON Popina à modifier, puis le CSV");
         if(/^(G;DESC;|A;TYPE;|D;TYPE;)/m.test(t)) throw new Error('fichier Nova : utilisez le mode « Créer une carte »');
-        return mergeCSV(parsePopinaCSV(text).rows, name, csvReplace);
+        return mergeCSV(parsePopinaCSV(text).rows, name, csvReplace).catch(err=>{ console.error(err); log('Erreur : '+err.message,'e'); toast('Erreur de lecture : '+err.message,'err'); });
       }
       const obj = JSON.parse(t), bo = isBO(obj), res = bo ? parseBO(obj) : parsePopinaJSON(obj);
       delete res.etabFill;
@@ -746,7 +772,7 @@ function handleText(text, name){
 /* Mode édition : applique un CSV Popina sur la carte chargée.
    Correspondance : colonne ID, sinon groupe + famille + nom, sinon nom seul s'il est unique. */
 // replace = true : les articles absents du CSV sont supprimés (la carte devient le CSV)
-function mergeCSV(csvRows, name, replace){
+async function mergeCSV(csvRows, name, replace){
   if(!csvRows.length) throw new Error('CSV sans article');
   const low = s => (s||'').toLowerCase();
   const byId = new Map(), byKey = new Map(), byName = new Map();
@@ -766,7 +792,7 @@ function mergeCSV(csvRows, name, replace){
     delete c.csvId; fresh.push(c);
   });
   const missing = state.rows.filter(r=>!matched.has(r));
-  if(replace && missing.length && !confirm(`${missing.length} article(s) absent(s) du CSV vont être supprimés de la carte.\n\nContinuer ?`)) return;
+  if(replace && missing.length && !(await askConfirm(`${missing.length} article(s) absent(s) du CSV vont être supprimés de la carte.\n\nContinuer ?`,'Supprimer et continuer',true))) return;
   // 2. application
   snapshot('import CSV '+name);
   const sig = r => JSON.stringify([r.groupe,r.category,r.name,cents(r.price),r.tva,cents(r.price2),r.price2!=null?r.tva2:null]);
@@ -786,10 +812,9 @@ const csvIn = $('csvFile');
 $('btnCsvAdd').onclick = () => { csvReplace = false; csvIn.click(); };
 $('btnCsvReplace').onclick = () => { csvReplace = true; csvIn.click(); };
 csvIn.onchange = e => { const f = e.target.files[0]; csvIn.value = ''; if(f) handleFile(f, ()=>{ csvReplace = false; }); };
-/* ============ Flyer : photo (OCR) ou PDF → texte → articles ============ */
+/* ============ Flyer : PDF texte → articles (la reconnaissance de texte sur photo a été retirée) ============ */
 // Bibliothèques chargées seulement au premier flyer (connexion internet nécessaire ; le traitement reste dans le navigateur)
 const LIBS = {
-  tesseract: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
   pdf: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
   pdfWorker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
 };
@@ -799,45 +824,6 @@ const loadScript = src => loadedLibs[src] || (loadedLibs[src] = new Promise((ok,
   s.onerror = () => { delete loadedLibs[src]; ko(new Error('bibliothèque de lecture introuvable (vérifiez la connexion internet)')); };
   document.head.appendChild(s);
 }));
-// Photo → canvas agrandi (l'OCR lit mieux un texte assez grand)
-const imgToCanvas = blob => new Promise((ok, ko)=>{
-  const url = URL.createObjectURL(blob), img = new Image();
-  img.onload = () => {
-    const k = Math.min(Math.min(3, Math.max(1, 2000/img.width)), 4000/Math.max(img.width, img.height));
-    const c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c);
-  };
-  img.onerror = () => { URL.revokeObjectURL(url); ko(new Error('image illisible')); };
-  img.src = url;
-});
-async function ocrAll(sources, set){
-  set('Chargement de la reconnaissance de texte…');
-  await loadScript(LIBS.tesseract);
-  let cur = 0;
-  const worker = await Tesseract.createWorker('fra', 1, { logger: m => {
-    if(m.status==='recognizing text') set(`Lecture du texte${sources.length>1 ? ` ${cur+1}/${sources.length}` : ''} : ${Math.round(m.progress*100)} %`);
-    else if(/load|initializ/i.test(m.status)) set('Chargement de la reconnaissance de texte (la première fois : quelques Mo)…');
-  } });
-  try{
-    const out = [];
-    for(cur=0; cur<sources.length; cur++){
-      const { data } = await worker.recognize(sources[cur]);
-      // lignes de Tesseract, coupées aux grands blancs (colonnes côte à côte), puis même mise en colonnes que les PDF
-      // (hauteur de la ligne entière : celle des mots varie trop avec les petites lettres ; y inversé : plus haut = plus grand)
-      const items = [];
-      (data.lines||[]).forEach(l=>{
-        const ws = (l.words||[]).filter(w=>w.text.trim() && w.confidence>20).sort((a,b)=>a.bbox.x0-b.bbox.x0), lh = l.bbox.y1-l.bbox.y0;
-        let part = [];
-        const flush = () => { if(part.length) items.push({ s:part.map(w=>w.text).join(' '), x:part[0].bbox.x0, y:-l.bbox.y1, w:part[part.length-1].bbox.x1-part[0].bbox.x0, h:lh }); part = []; };
-        ws.forEach((w,k)=>{ if(k && w.bbox.x0-ws[k-1].bbox.x1 > lh*1.2) flush(); part.push(w); });
-        flush();
-      });
-      out.push(items.length ? layoutLines(items, sources[cur].width).join('\n') : data.text);
-    }
-    return out; // un texte par image
-  }
-  finally{ await worker.terminate(); }
-}
 const pdfLines = (items, pageWidth) => layoutLines(items.filter(i=>i.str && i.str.trim())
   .map(i=>({s:i.str, x:i.transform[4], y:i.transform[5], w:i.width, h:Math.abs(i.transform[3])||10})), pageWidth);
 // Éléments de texte positionnés ({s, x, y, w, h}, y vers le haut) → lignes, colonne par colonne
@@ -911,12 +897,10 @@ async function readPDF(buf, set){
     const page = await pdf.getPage(n), vp1 = page.getViewport({scale:1});
     const lines = pdfLines((await page.getTextContent()).items, vp1.width);
     if(lines.join('').replace(/\s/g,'').length > 30){ texts.push(lines.join('\n')); continue; }
-    // page scannée (image sans texte) : on la dessine puis on la passe à l'OCR
-    const vp = page.getViewport({scale: Math.min(2.5, 2400/vp1.width)}), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
-    await page.render({canvasContext:c.getContext('2d'), viewport:vp}).promise;
-    texts.push(null); scans.push(c);
+    scans.push(n); // page sans texte (scan ou image)
   }
-  if(scans.length){ const ocr = await ocrAll(scans, set); let k = 0; texts.forEach((t,i)=>{ if(t===null) texts[i] = ocr[k++] || ''; }); }
+  if(!texts.length) throw new Error("ce PDF ne contient pas de texte (scan ou photo) : copiez-collez le texte du flyer dans la zone ci-dessous");
+  if(scans.length) log(`PDF : ${scans.length} page(s) sans texte ignorée(s) (page ${scans.join(', ')}).`,'w');
   return texts.join('\n\n');
 }
 
@@ -1048,7 +1032,8 @@ async function readFlyer(files){
   try{
     for(const file of files){
       const pdf = /pdf/i.test(file.type) || /\.pdf$/i.test(file.name);
-      const text = pdf ? await readPDF(await file.arrayBuffer(), set) : (await ocrAll([await imgToCanvas(file)], set)).join('\n\n');
+      if(!pdf) throw new Error('seuls les PDF contenant du texte sont lus : pour une photo, copiez-collez le texte dans la zone ci-dessous');
+      const text = await readPDF(await file.arrayBuffer(), set);
       const ta = $('flyerText'); ta.value = (ta.value.trim() ? ta.value.trim()+'\n\n' : '') + text.trim();
       flyerName = flyerName || file.name;
       log(`Flyer ${file.name} : ${text.split('\n').filter(l=>l.trim()).length} ligne(s) de texte lues.`);
@@ -1201,7 +1186,7 @@ async function importCDC(file, fallback){
 }
 $('btnCdc').onclick = () => $('cdcFile').click();
 $('cdcFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if(f) importCDC(f, false); };
-const isFlyerFile = f => /^image\//.test(f.type) || /pdf/i.test(f.type) || /\.(pdf|jpe?g|png|webp|heic)$/i.test(f.name);
+const isFlyerFile = f => /pdf/i.test(f.type) || /\.pdf$/i.test(f.name);
 
 function handleFile(file, done){
   if(isFlyerFile(file)){
@@ -1230,8 +1215,8 @@ function clearData(){
   showEditor(false); $('srcInfo').textContent=''; $('log').innerHTML=''; $('log').style.display='none';
   saveWork();
 }
-$('btnClear').onclick = () => {
-  if(!confirm('Vider tous les articles, listes et pôles ?')) return;
+$('btnClear').onclick = async () => {
+  if(!(await askConfirm('Vider tous les articles, listes et pôles ?','Tout vider',true))) return;
   snapshot('vidage complet'); clearData();
   toast('Données vidées — Ctrl+Z pour annuler');
 };
@@ -1240,15 +1225,15 @@ $('btnClear').onclick = () => {
 function applyMode(){
   document.body.dataset.mode = state.mode;
   document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('on', b.dataset.mode===state.mode));
-  fileIn.accept = state.mode==='edit' ? '.csv,.json,.txt' : '.csv,.json,.txt,.pdf,image/*';
+  fileIn.accept = state.mode==='edit' ? '.csv,.json,.txt' : '.csv,.json,.txt,.pdf';
   // numérotation des étapes : pas d'étape « établissement » en mode édition
   document.querySelectorAll('.step').forEach((s,i)=>{ if(i) s.textContent = state.mode==='edit' ? i : i+1; });
   if(state.mode!=='edit' && $('fI').value==='changed') $('fI').value='';
 }
-function setMode(m){
+async function setMode(m){
   if(m===state.mode) return;
   if(state.rows.length){
-    if(!confirm('Changer de mode vide la carte en cours. Continuer ?')) return;
+    if(!(await askConfirm('Changer de mode vide la carte en cours. Continuer ?','Changer de mode',true))) return;
     snapshot('changement de mode'); clearData();
   }
   state.mode = m; applyMode(); saveWork();
@@ -1584,11 +1569,11 @@ $('btnBulkPrice').onclick = () => {
   renderAll(); toast(`Prix modifiés sur ${n} ligne(s)`, 'ok');
 };
 // Déplacer les lignes affichées (sert aussi à renommer une famille : filtrer la famille puis la « déplacer » vers le nouveau nom)
-$('btnMove').onclick = () => {
+$('btnMove').onclick = async () => {
   const g = clean($('mvG').value), c = clean($('mvC').value);
   if(!g && !c) return toast('Indiquez un groupe et/ou une famille.','err');
   const rows = filteredRows(); if(!rows.length) return toast('Aucune ligne affichée.','err');
-  if(!confirm(`Déplacer ${rows.length} article(s) vers « ${g||'(même groupe)'} › ${c||'(même famille)'} » ?`)) return;
+  if(!(await askConfirm(`Déplacer ${rows.length} article(s) vers « ${g||'(même groupe)'} › ${c||'(même famille)'} » ?`,'Déplacer'))) return;
   snapshot('déplacement en masse');
   rows.forEach(r=>{ if(g) r.groupe = g; if(c) r.category = c; });
   $('mvG').value = $('mvC').value = ''; $('fG').value = ''; $('fC').value = '';
@@ -1634,10 +1619,10 @@ $('pbody').addEventListener('change', e=>{
   snapshot(`renommage du pôle « ${p.name} »`);
   p.name = clean(inp.value) || p.name; renderAll();
 });
-$('pbody').addEventListener('click', e=>{
+$('pbody').addEventListener('click', async e=>{
   const b = e.target.closest('[data-pdel]'); if(!b) return;
   const p = state.places[+b.dataset.pdel];
-  if(!confirm(`Supprimer le pôle « ${p.name} » ?`)) return;
+  if(!(await askConfirm(`Supprimer le pôle « ${p.name} » ?`,'Supprimer',true))) return;
   snapshot(`suppression du pôle « ${p.name} »`);
   state.rows.forEach(r=>{ r.placeIds = (r.placeIds||[]).filter(x=>x!==p.id); });
   state.places.splice(+b.dataset.pdel,1); renderAll();
@@ -2096,7 +2081,7 @@ function buildTDE(){
   state.rows.forEach(r=>L.push(['',s(r.groupe),s(r.category),s(r.name),'','',Math.round(r.price*100),r.price2!=null?Math.round(r.price2*100):'','','','','','','',''].join(';')));
   return L.join('\r\n')+'\r\n';
 }
-function preflight(kind){
+async function preflight(kind){
   if(!state.rows.length){ toast('Rien à exporter.','err'); return false; }
   const i = issues();
   if(i.empty){ toast(`${i.empty} article(s) sans nom : corrigez ou supprimez-les.`,'err'); return false; }
@@ -2109,7 +2094,7 @@ function preflight(kind){
   const pcts = new Set(kind==='edit' ? editTaxPcts() : []);
   const forced = kind==='json' || kind==='edit'
     ? state.rows.filter(r=>[r.tva, r.price2!=null ? r.tva2 : null].some(v=>v!=null && !tvaOk(v) && !pcts.has(cents(v)))).length : 0;
-  if(forced && !confirm(`${forced} article(s) ont une TVA hors 5,5 / 10 / 20 %${kind==='edit' ? " absente du JSON d'origine" : ''} : ils seront exportés en TVA 20 %.\n\nExporter quand même ?`)) return false;
+  if(forced && !(await askConfirm(`${forced} article(s) ont une TVA hors 5,5 / 10 / 20 %${kind==='edit' ? " absente du JSON d'origine" : ''} : ils seront exportés en TVA 20 %.\n\nExporter quand même ?`,'Exporter quand même'))) return false;
   if(kind==='json' || kind==='edit'){
     if(kind==='json' && !$('f_name').value.trim()) log("Nom du commerce vide : le JSON utilisera « MON COMMERCE ».",'w');
     if(kind==='json' && $('siretTag').classList.contains('bad')) log('SIRET/SIREN invalide : vérifiez-le avant import dans Popina.','w');
@@ -2120,14 +2105,14 @@ function preflight(kind){
     if(lim.bigFams.length) log(`Plus de ${LIM.items} articles dans : ${lim.bigFams.join(', ')} → la suite est placée dans une famille du même nom.`,'w');
     if(errs.length){
       errs.forEach(m=>log('Limite Popina dépassée : '+m,'e'));
-      if(!confirm('Limites Popina dépassées :\n- '+errs.join('\n- ')+'\n\nPopina risque de refuser ou de tronquer la carte. Exporter quand même ?')) return false;
+      if(!(await askConfirm('Limites Popina dépassées :\n- '+errs.join('\n- ')+'\n\nPopina risque de refuser ou de tronquer la carte. Exporter quand même ?','Exporter quand même',true))) return false;
     }
   }
   return true;
 }
-document.querySelectorAll('[data-exp]').forEach(b=>b.onclick=()=>{
+document.querySelectorAll('[data-exp]').forEach(b=>b.onclick=async()=>{
   const kind = b.dataset.exp;
-  if(!preflight(kind)) return;
+  if(!(await preflight(kind))) return;
   const base = slug(state.edit ? editName() : etab().name) || slug(state.fileName.replace(/\.[^.]+$/,'')) || 'carte';
   if(kind==='edit'){
     const bo = state.edit.format==='bo', r = bo ? buildBOJSON() : buildEditJSON();
@@ -2172,6 +2157,8 @@ document.addEventListener('keydown', e=>{
   if(e.key==='/' && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && $('editorCard').style.display==='block'){ e.preventDefault(); $('q').focus(); $('q').select(); }
 });
 checkTva();
+$('btnHelp').onclick = () => $('dlgHelp').showModal();
+$('helpClose').onclick = () => $('dlgHelp').close();
 </script>
 </body>
 </html>

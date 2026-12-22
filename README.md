@@ -1,7 +1,7 @@
 # POS Converter — Field Tech
 
 Outil web (un seul fichier `index.html`, 100 % local, aucune donnée envoyée) pour techniciens de caisse :
-importer une carte (Nova, CSV Popina, JSON Popina, flyer PDF/photo, cahier des charges JDC), la contrôler,
+importer une carte (Nova, CSV Popina, JSON Popina, flyer PDF texte, cahier des charges JDC), la contrôler,
 la modifier en masse puis l'exporter pour Popina.
 
 Site : https://cypjdc83.github.io/popina-converter/
