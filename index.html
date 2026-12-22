@@ -9,8 +9,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="author" content="cyp">
+<meta name="theme-color" content="#070b16">
 <meta name="copyright" content="© 2026 cyp. Tous droits réservés.">
-<title>POS Converter v6.0 – Field Tech by cyp</title>
+<title>POS Converter v6.1 – Field Tech by cyp</title>
 <style>
 /* ===== POS Converter — refonte graphique v6 (CSS uniquement, la logique JS est inchangée) ===== */
 :root{
@@ -116,13 +117,49 @@ body[data-mode="edit"] [data-only="convert"],body[data-mode="convert"] [data-onl
 .diff s{color:var(--muted)}
 code{font-family:var(--mono);font-size:.92em;background:#0a1224;border:1px solid var(--line);border-radius:5px;padding:.05rem .3rem}
 @media(max-width:640px){body{padding:.6rem}.modes{grid-template-columns:1fr}.toolbar input[type=search],.toolbar select{max-width:none;width:100%}.sep{display:none}}
+
+/* ===== v6.1 : navigation par étapes, barre d'export, actions en masse, accessibilité ===== */
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+.stepnav{position:sticky;top:0;z-index:20;display:flex;gap:.3rem;margin:0 -.25rem 1.1rem;padding:.5rem .25rem;background:#070b16ee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);overflow-x:auto}
+.stepnav a{display:inline-flex;align-items:center;gap:.5rem;padding:.4rem .8rem;border-radius:99px;color:var(--muted);text-decoration:none;font-size:.82rem;white-space:nowrap;border:1px solid transparent}
+.stepnav a i{font-style:normal;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:.72rem;font-weight:800}
+.stepnav a:hover{color:var(--text)}
+.stepnav a.on{color:var(--text);background:var(--panel2);border-color:var(--line)}
+.stepnav a.on i{background:var(--grad);color:#032;border-color:transparent}
+.stepnav a.off{opacity:.4;pointer-events:none}
+.exportbar{position:sticky;bottom:0;z-index:15;margin:0 -.25rem;padding:.7rem .75rem;display:none;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;background:#070b16f2;backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.exportbar.show{display:flex}
+.exportbar .st b{font-weight:800}.exportbar .e{color:var(--err)}.exportbar .w{color:var(--warn)}.exportbar .g{color:var(--ok)}
+.bulk{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:.2rem .9rem .5rem;margin-bottom:.8rem}
+.bulk>summary{cursor:pointer;font-weight:700;font-size:.85rem;padding:.55rem 0;list-style:none;display:flex;gap:.5rem;align-items:center}
+.bulk>summary::-webkit-details-marker{display:none}
+.bulk>summary::before{content:"⚙"}
+.bulk>summary .sub{font-weight:400}
+.bulk .toolbar{margin-bottom:.5rem}
+kbd{font:600 .7rem var(--mono);background:#0a1224;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:.05rem .4rem;color:var(--text)}
+.keys{display:flex;flex-wrap:wrap;gap:.35rem .9rem;margin-top:.7rem;color:var(--muted);font-size:.74rem}
+.skip{position:absolute;left:-999px;top:0;background:var(--accent);color:#032;padding:.5rem .8rem;border-radius:0 0 9px 0;z-index:100;font-weight:700}
+.skip:focus{left:0}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--blue)}
+@media(max-width:900px){
+  input,select,textarea{font-size:16px}
+  .scroll table{min-width:900px}
+  td.x button{padding:.55rem .8rem}
+  .stepnav a{padding:.4rem .6rem}
+  .exportbar{padding:.6rem}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+#toast{bottom:4.5rem!important}
+.stepnav{scrollbar-width:none}.stepnav::-webkit-scrollbar{display:none}
+@media print{.stepnav,.exportbar,#toast{display:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<a class="skip" href="#main">Aller au contenu</a>
+<div class="wrap" id="main">
 
 <header>
-  <h1><span style="width:34px;height:34px;border-radius:10px;background:var(--grad);display:inline-grid;place-items:center;color:#032;font-weight:900">P</span> POS Converter <span class="badge">FIELD TECH v6.0</span> <span class="sub">by cyp</span></h1>
+  <h1><span style="width:34px;height:34px;border-radius:10px;background:var(--grad);display:inline-grid;place-items:center;color:#032;font-weight:900">P</span> POS Converter <span class="badge">FIELD TECH v6.1</span> <span class="sub">by cyp</span></h1>
   <div class="sub">100 % local • Nova / CSV / JSON Popina → édition → export</div>
 </header>
 
@@ -131,13 +168,20 @@ code{font-family:var(--mono);font-size:.92em;background:#0a1224;border:1px solid
   <button class="mode" data-mode="edit">✏️ Modifier un JSON existant<span class="sub">Modifications en masse, tout le reste du fichier est conservé</span></button>
 </nav>
 
+<nav class="stepnav" id="stepnav" aria-label="Étapes">
+  <a href="#etab" data-step="etab" data-only="convert"><i>1</i>Établissement</a>
+  <a href="#importCard" data-step="importCard"><i>2</i>Import</a>
+  <a href="#editorCard" data-step="editorCard" class="off"><i>3</i>Contrôle</a>
+  <a href="#exportCard" data-step="exportCard" class="off"><i>4</i>Export</a>
+</nav>
+
 <!-- 1. Établissement -->
 <details class="card" id="etab" open data-only="convert">
   <summary><span class="step">1</span> Informations de l'établissement <span class="sub">(sauvegardées automatiquement dans ce navigateur)</span></summary>
   <div class="grid">
     <div class="fg"><label for="f_name">Nom du commerce</label><input id="f_name" placeholder="Mon Commerce"></div>
     <div class="fg"><label for="f_siret">SIRET / SIREN <span id="siretTag"></span></label><input id="f_siret" placeholder="123 456 789 00012" inputmode="numeric"></div>
-    <div class="fg"><label>N° TVA intracommunautaire</label>
+    <div class="fg"><label for="f_tva">N° TVA intracommunautaire <span id="tvaTag"></span></label>
       <div class="row"><input id="f_tva" placeholder="Saisir ou générer"><button type="button" class="b-sec" id="btnTva">Générer</button></div></div>
     <div class="fg"><label for="f_naf">Code NAF / APE</label><input id="f_naf" placeholder="1071C"></div>
     <div class="fg"><label for="f_address">Adresse</label><input id="f_address" placeholder="12 Rue de la République"></div>
@@ -156,7 +200,7 @@ code{font-family:var(--mono);font-size:.92em;background:#0a1224;border:1px solid
 </details>
 
 <!-- 2. Import -->
-<div class="card">
+<div class="card" id="importCard">
   <h3><span class="step">2</span> Importer un fichier</h3>
   <div class="drop" id="drop">
     <div data-only="convert">Glissez ici votre fichier ou cliquez pour parcourir</div>
@@ -223,7 +267,9 @@ code{font-family:var(--mono);font-size:.92em;background:#0a1224;border:1px solid
       <button class="b-sec" id="btnUndo" disabled title="Annuler la dernière action (Ctrl+Z)">↶ Annuler</button>
       <button class="b-sec" id="btnAdd">+ Article</button>
       <button class="b-sec" id="btnDedupe">Fusionner doublons</button>
-      <span class="sep"></span>
+    </div>
+    <details class="bulk" open><summary>Actions en masse <span class="sub">appliquées aux lignes affichées (filtrez d'abord)</span></summary>
+    <div class="toolbar">
       <span class="sub">TVA :</span>
       <select id="bulkTva" aria-label="TVA en masse"><option value="">—</option><option>5.5</option><option>10</option><option>20</option></select>
       <button class="b-sec" id="btnBulkTva">Appliquer</button>
@@ -233,7 +279,6 @@ code{font-family:var(--mono);font-size:.92em;background:#0a1224;border:1px solid
       <button class="b-sec" id="btnPlaceAdd">Affecter</button>
       <button class="b-sec" id="btnPlaceRemove">Retirer</button>
       <button class="b-sec" id="btnPlaceSet">Remplacer</button>
-      <span class="sub">→ actions appliquées aux lignes affichées</span>
     </div>
     <div class="toolbar">
       <span class="sub">Prix :</span>
@@ -247,6 +292,7 @@ code{font-family:var(--mono);font-size:.92em;background:#0a1224;border:1px solid
       <input id="mvC" list="dlC" placeholder="Famille (inchangée)" style="width:170px" aria-label="Famille cible">
       <button class="b-sec" id="btnMove">Déplacer</button>
     </div>
+    </details>
     <div class="scroll"><table>
       <thead><tr><th>Groupe</th><th>Famille</th><th>Article</th><th>Prix place €</th><th>TVA %</th><th>Prix empt. €</th><th>TVA %</th><th>Pôles de préparation</th><th>Listes</th><th></th></tr></thead>
       <tbody id="tbody"></tbody>
@@ -254,6 +300,7 @@ code{font-family:var(--mono);font-size:.92em;background:#0a1224;border:1px solid
     <datalist id="dlG"></datalist><datalist id="dlC"></datalist>
     <div class="hint">💡 Orange = à vérifier (prix 0, TVA hors 5,5/10/20, doublon) · Rouge = invalide<span data-only="edit"> · Bleu = modifié par rapport au JSON d'origine</span> · Cliquez sur un compteur orange pour n'afficher que ces lignes.<br>
     ⌨ Entrée = cellule du dessous · Maj+Entrée = cellule du dessus · Ctrl+Z (hors champ) = annuler.</div>
+    <div class="keys" aria-label="Raccourcis clavier"><span><kbd>/</kbd> rechercher</span><span><kbd>Entrée</kbd> cellule du dessous</span><span><kbd>Maj</kbd>+<kbd>Entrée</kbd> cellule du dessus</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> annuler</span></div>
   </div>
 
   <div class="pane" id="pLists">
@@ -295,7 +342,11 @@ code{font-family:var(--mono);font-size:.92em;background:#0a1224;border:1px solid
 
 </div>
 <footer class="foot">© 2026 cyp — POS Converter. Tous droits réservés. Reproduction, copie ou redistribution interdites sans autorisation écrite de l'auteur.</footer>
-<div id="toast"></div>
+<div class="exportbar" id="exportBar" role="region" aria-label="État avant export">
+  <span class="st" id="barStatus" aria-live="polite"></span>
+  <span class="row"><button class="b-sec" id="barIssues" type="button">Voir les problèmes</button><button class="b-primary" id="barExport" type="button">Aller à l'export ↓</button></span>
+</div>
+<div id="toast" aria-live="polite"></div>
 
 <script>
 /* ============ Utils ============ */
@@ -341,6 +392,16 @@ function saveEtab(){ try{ const o={}; FIELDS.forEach(f=>o[f]=$('f_'+f).value); O
 function loadEtab(){ try{ const o = JSON.parse(localStorage.getItem(LS_KEY)||'null'); if(o){ FIELDS.forEach(f=>{ if(o[f]!=null) $('f_'+f).value=o[f]; }); Object.keys(MODES).forEach(m=>{ if(typeof o[m]==='boolean') $('f_'+m).checked=o[m]; }); } }catch(e){} checkSiret(); }
 function etab(){ const o={}; FIELDS.forEach(f=>o[f]=clean($('f_'+f).value)); if(!o.gerant) o.gerant='0000'; Object.keys(MODES).forEach(m=>o[m]=$('f_'+m).checked); return o; }
 function luhn(d){ let s=0; for(let i=0;i<d.length;i++){ let n=+d[d.length-1-i]; if(i%2){ n*=2; if(n>9) n-=9; } s+=n; } return s%10===0; }
+function checkTva(){
+  const v = $('f_tva').value.replace(/\s/g,'').toUpperCase(), t = $('tvaTag');
+  if(!v){ t.textContent=''; t.className=''; return; }
+  const m = /^FR(\d{2})(\d{9})$/.exec(v);
+  if(!m){ t.className='tag bad'; t.textContent='format : FR + 2 chiffres + SIREN'; return; }
+  const exp = tvaFromSiret(m[2]);
+  const ok = exp===v, sir = $('f_siret').value.replace(/\D/g,'').slice(0,9);
+  t.className = 'tag '+(ok?'ok':'bad');
+  t.textContent = ok ? (sir && sir!==m[2] ? 'valide (SIREN différent du SIRET)' : 'valide') : 'clé incorrecte';
+}
 function checkSiret(){
   const d = $('f_siret').value.replace(/\D/g,''), t =$('siretTag');
   if(!d){ t.textContent=''; t.className=''; return; }
@@ -358,11 +419,11 @@ function tvaFromSiret(v){
 $('btnTva').onclick = () => {
   const t = tvaFromSiret($('f_siret').value);
   if(!t) return toast('Saisissez au moins 9 chiffres de SIREN/SIRET.','err');
-  $('f_tva').value = t; saveEtab();
+  $('f_tva').value = t; saveEtab(); checkTva();
 };
-FIELDS.forEach(f => $('f_'+f).addEventListener('input', ()=>{ saveEtab(); if(f==='siret') checkSiret(); }));
+FIELDS.forEach(f => $('f_'+f).addEventListener('input', ()=>{ saveEtab(); if(f==='siret'){ checkSiret(); checkTva(); } if(f==='tva') checkTva(); }));
 Object.keys(MODES).forEach(m => $('f_'+m).addEventListener('change', saveEtab));
-$('btnResetEtab').onclick = () => { FIELDS.forEach(f=>$('f_'+f).value = f==='gerant'?'0000':''); Object.entries(MODES).forEach(([m,v])=>$('f_'+m).checked=v); saveEtab(); checkSiret(); };
+$('btnResetEtab').onclick = () => { FIELDS.forEach(f=>$('f_'+f).value = f==='gerant'?'0000':''); Object.entries(MODES).forEach(([m,v])=>$('f_'+m).checked=v); saveEtab(); checkSiret(); checkTva(); };
 
 /* ============ Constantes Popina ============ */
 const TAX = { 20:'A58D3A44-34B1-46FC-8481-8101542DA4DE', 10:'59f651fc-4f27-4a0a-98ba-e70d3e218e33', 5.5:'e377eecb-78e8-4d2f-9020-9f790388584a' };
@@ -651,7 +712,7 @@ function load(result, source, name){
   else if(!state.places.length) state.places = defaultPlaces();
   if(result.etabFill){
     let n=0; Object.entries(result.etabFill).forEach(([k,v])=>{ const el=$('f_'+k); if(el && !el.value.trim()){ el.value=v; n++; } });
-    if(n){ saveEtab(); checkSiret(); log(`${n} champ(s) établissement préremplis depuis le JSON.`); }
+    if(n){ saveEtab(); checkSiret(); checkTva(); log(`${n} champ(s) établissement préremplis depuis le JSON.`); }
   }
   $('srcInfo').textContent = `Source : ${source} — ${name}`;
   $('q').value=''; $('fG').value=''; $('fC').value=''; $('fI').value='';
@@ -1099,7 +1160,7 @@ function applyCDC(r, name){
   const tvaCalc = !r.etab.tva && tvaFromSiret(r.etab.siret);
   if(tvaCalc) $('f_tva').value = tvaCalc;
   if(r.modes) Object.keys(MODES).forEach(m=>$('f_'+m).checked = r.modes[m]);
-  saveEtab(); checkSiret(); $('etab').open = true;
+  saveEtab(); checkSiret(); checkTva(); $('etab').open = true;
   const labels = {name:'nom', siret:'SIRET', naf:'NAF', address:'adresse', zip:'code postal', city:'ville', phone:'téléphone'};
   const got = Object.keys(labels).filter(k=>r.etab[k]), miss = Object.keys(labels).filter(k=>!r.etab[k]);
   log(`Cahier des charges ${name} : ${got.map(k=>labels[k]).join(', ')} renseigné(s)${tvaCalc ? ', n° TVA calculé depuis le SIREN' : r.etab.tva ? ', n° TVA' : ''}.`);
@@ -1276,6 +1337,7 @@ function showEditor(on){
   $('editorCard').style.display = $('exportCard').style.display = on ? 'block' : 'none';
   $('btnClear').disabled = !on;
   $('btnCsvAdd').disabled = $('btnCsvReplace').disabled = !state.edit;
+  setTimeout(()=>{ try{ updateBar(); }catch(_){} },0);
 }
 /* Limites Popina : 13 catégories (10 conseillées pour les pictos), 15 sous-catégories / catégorie, 48 articles / sous-catégorie */
 const LIM = { groups:13, groupsReco:10, fams:15, items:48 };
@@ -1295,6 +1357,7 @@ function limits(){
   };
 }
 function renderChips(){
+  setTimeout(()=>{ try{ updateBar(); }catch(_){} },0);
   const groups = new Set(state.rows.map(r=>r.groupe)), fams = new Set(state.rows.map(r=>r.groupe+'|'+r.category));
   const i = issues(), nop = state.rows.filter(r=>!(r.placeIds||[]).length).length, lim = limits();
   const chip = (n, label, cls='', filter='') => `<div class="chip ${cls} ${filter?'click':''}" ${filter?`data-filter="${filter}" title="Afficher ces lignes"`:''}><b>${n}</b>${label}</div>`;
@@ -2082,6 +2145,33 @@ document.querySelectorAll('[data-exp]').forEach(b=>b.onclick=()=>{
 loadEtab();
 applyMode();
 checkResume();
+
+/* ============ Navigation par étapes + barre d'export (v6.1) ============ */
+function updateBar(){
+  const bar = $('exportBar'), on = $('exportCard').style.display==='block' && state.rows.length>0;
+  bar.classList.toggle('show', on);
+  ['editorCard','exportCard'].forEach(id=>document.querySelector('[data-step="'+id+'"]').classList.toggle('off', !on));
+  if(!on) return;
+  const i = issues(), nop = state.places.length ? state.rows.filter(r=>!(r.placeIds||[]).length).length : 0;
+  const warn = i.zero + i.tva + i.dup + nop, err = i.empty;
+  $('barStatus').innerHTML = (err ? `<b class="e">${err} erreur(s)</b>` : '') + (err && warn ? ' · ' : '') + (warn ? `<b class="w">${warn} à vérifier</b>` : '') + (!err && !warn ? `<b class="g">✓ Prêt à exporter</b> · ${state.rows.length} articles` : ' avant export');
+}
+$('barIssues').onclick = () => { const f = $('fI'); f.value = 'check'; f.dispatchEvent(new Event('change')); $('editorCard').scrollIntoView(); };
+$('barExport').onclick = () => $('exportCard').scrollIntoView();
+(function(){
+  const links = [...document.querySelectorAll('#stepnav a')];
+  links.forEach(a=>a.addEventListener('click', e=>{ const t = document.getElementById(a.dataset.step); if(t && t.style.display!=='none'){ e.preventDefault(); t.scrollIntoView(); if(t.tagName==='DETAILS') t.open = true; } }));
+  if(!('IntersectionObserver' in window)) return;
+  const vis = new Map();
+  const io = new IntersectionObserver(es=>{ es.forEach(en=>vis.set(en.target.id, en.isIntersecting ? en.intersectionRatio : 0));
+    let best=null, bv=0; vis.forEach((v,k)=>{ if(v>bv){ bv=v; best=k; } });
+    if(best) links.forEach(a=>a.classList.toggle('on', a.dataset.step===best)); }, {threshold:[0,.15,.4,.7]});
+  links.forEach(a=>{ const t = document.getElementById(a.dataset.step); if(t) io.observe(t); });
+})();
+document.addEventListener('keydown', e=>{
+  if(e.key==='/' && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && $('editorCard').style.display==='block'){ e.preventDefault(); $('q').focus(); $('q').select(); }
+});
+checkTva();
 </script>
 </body>
 </html>
